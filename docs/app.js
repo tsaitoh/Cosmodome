@@ -112,7 +112,7 @@ function draw(){
  c.restore()
 }
 const sprites=colors.map(color=>{let el=document.createElement('canvas');el.width=el.height=64;let ctx=el.getContext('2d');ctx.fillStyle=gradient(32,32,32,[[0,'white'],[.12,color],[.18,color+'bb'],[.32,color+'42'],[1,color+'00']]);ctx.fillRect(0,0,64,64);return el})
-const surveys={1:'SDSS',4:'SNLS',5:'CSP',10:'DES',15:'PS1MD',18:'CNIa0.02',50:'LOWZ/JRK07',51:'LOSS1',56:'SOUSA',57:'LOSS2',61:'CFA1',62:'CFA2',63:'CFA3S',64:'CFA3K',65:'CFA4p2',66:'CFA4p3',100:'HST',101:'SNAP',106:'CANDELS',150:'FOUND'}
+const surveys=Pantheon.surveys
 const surveyColors=new Map(Object.keys(surveys).map((id,i)=>[id,id==='100'?21:i]))
 function surveyColor(id){return surveyColors.get(String(id))??20}
 const mode=document.querySelector('#mode'),key=document.querySelector('#key')
