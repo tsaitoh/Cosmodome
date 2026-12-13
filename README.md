@@ -25,3 +25,7 @@ With Node.js 22 or newer run `node tests/verify.cjs` for a live check or `node t
 ## Credit
 
 Use CITATION.cff to cite the software. Cite the original papers for scientific use. Read the bilingual Sources & Credits page in the running application for the 15 references, selection criteria and limitations. The original code is MIT licensed. Observational data are outside that grant. This independent project is unaffiliated with the surveys.
+
+## Releases
+
+The live [Cosmodome site](https://tsaitoh.github.io/Cosmodome/) is served from `main/docs`. For versioned downloads, check [GitHub Releases](https://github.com/tsaitoh/Cosmodome/releases). Release archives belong with their matching tags. The working tree excludes generated ZIPs and Pantheon+ data files. See [maintenance instructions](PUBLISH-ja.md).
