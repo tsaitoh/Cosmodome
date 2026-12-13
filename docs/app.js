@@ -1,3 +1,15 @@
+const reset=document.querySelector('#reset')
+const play=document.querySelector('#play')
+const count=document.querySelector('#count')
+const detail=document.querySelector('#detail')
+const info=document.querySelector('#info')
+const surveyList=document.querySelector('#surveyList')
+const surveyKey=document.querySelector('#surveyKey')
+const retry=document.querySelector('#retry')
+function escapeHTML(value){
+ const entities={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
+ return String(value).replace(/[&<>"']/g,ch=>entities[ch])
+}
 let english=false
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),card=document.querySelector('article'),buttons=[...document.querySelectorAll('nav button')],pi=Math.PI,rad=pi/180
 const initialSpin= !matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -44,7 +56,7 @@ document.querySelector('#browse').onclick=()=>{
  list.showModal();list.scrollTop=0
 }
 function jwDetails(s,t,next){
- const link=(paper,label)=>'<a target="_blank" href="https://arxiv.org/abs/'+paper+'">'+label+' ↗</a>'
+ const link=(paper,label)=>'<a target="_blank" href="https://arxiv.org/abs/'+escapeHTML(paper)+'">'+label+' ↗</a>'
  let notes='',refs=link(s.paper,t('論文','Paper'))
  let method=s.photo?t('母銀河の測光赤方偏移','Host photometric redshift'):t('母銀河の分光赤方偏移','Host spectroscopic redshift')
  switch(s.field){
@@ -61,12 +73,12 @@ function jwDetails(s,t,next){
   notes=t('II型候補。測光分類と分光赤方偏移の確度を区別してください。','Type II candidate. Photometric classification is distinct from the spectroscopic redshift.');break
  default:
   refs+=' · '+link('2406.05060',t('座標','Positions'))
-  if(s.kind)notes=s.kind==='II'?t('II型が有力。超新星の分光信号は弱く、IIP 型は測光に基づく推定です。','Likely Type II. Weak SN spectral signal. The IIP subtype is inferred photometrically.'):t('分光分類 ','Spectroscopic classification ')+s.kind
-  else notes=t('超新星候補。型は分光未確認。光度曲線によるモデル上の分類確率で、0 や 1 も確定を意味しません。','SN candidate without spectroscopic typing. Model probabilities from photometry, even 0 or 1, are not confirmations.')+'<br>STARDUST2 P(Ia) = '+s.p
+  if(s.kind)notes=s.kind==='II'?t('II型が有力。超新星の分光信号は弱く、IIP 型は測光に基づく推定です。','Likely Type II. Weak SN spectral signal. The IIP subtype is inferred photometrically.'):t('分光分類 ','Spectroscopic classification ')+escapeHTML(s.kind)
+  else notes=t('超新星候補。型は分光未確認。光度曲線によるモデル上の分類確率で、0 や 1 も確定を意味しません。','SN candidate without spectroscopic typing. Model probabilities from photometry, even 0 or 1, are not confirmations.')+'<br>STARDUST2 P(Ia) = '+escapeHTML(s.p)
   if(s.id==='SN 2023adsy')refs+=' · '+link('2406.05089','Ia')
   if(s.id==='SN 2023adsv')refs+=' · '+link('2501.05513','IIP')
  }
- return '<b>'+s.id+'</b>'+next+'<div>JWST · '+s.field+'<br>RA '+s.ra.toFixed(6)+'° · Dec '+s.dec.toFixed(6)+'°<br>'+method+'<br>z '+(s.photo?'≈ ':'= ')+s.z+(s.err?' ± '+s.err:'')+' · a ≈ '+s.a.toFixed(4)+'</div><div class="warn">'+notes+'<br>'+t('選定例。Pantheon+ 集計外。','Selected example outside Pantheon+ counts.')+'</div>'+refs
+ return '<b>'+escapeHTML(s.id)+'</b>'+next+'<div>JWST · '+escapeHTML(s.field)+'<br>RA '+s.ra.toFixed(6)+'° · Dec '+s.dec.toFixed(6)+'°<br>'+method+'<br>z '+(s.photo?'≈ ':'= ')+escapeHTML(s.z)+(s.err?' ± '+escapeHTML(s.err):'')+' · a ≈ '+s.a.toFixed(4)+'</div><div class="warn">'+notes+'<br>'+t('選定例。Pantheon+ 集計外。','Selected example outside Pantheon+ counts.')+'</div>'+refs
 }
 function resize(){
  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio,2);cv.width=W*dpr;cv.height=H*dpr
@@ -151,8 +163,8 @@ function massIndex(v){
 }
 function massDetail(v){
  const i=massIndex(v)
- if(i===20)return (english?'Mass unverified':'質量未確認')+'<br>HOST_LOGMASS = '+v
- const label='log₁₀(M★/M☉) = '+v
+ if(i===20)return (english?'Mass unverified':'質量未確認')+'<br>HOST_LOGMASS = '+escapeHTML(v)
+ const label='log₁₀(M★/M☉) = '+escapeHTML(v)
  if(i===4)return label+'<br>'+(english?'Possible fit artifact':'推定上の偏りに注意')
  const [n,e]=(10**v).toExponential(2).split('e+')
  return label+'<br>≈ '+n+' × 10<sup>'+e+'</sup> M☉'
@@ -163,7 +175,7 @@ function repaint(){
  const swatch=(color,t)=>'<span><i style="--c:'+color+'"></i>'+t+'</span>'
  if(m==='survey'){
  key.innerHTML='<button onclick="surveyList.showModal()">'+(english?'Survey legend':'サーベイ別の凡例')+' ↗</button>'
- surveyKey.innerHTML=Object.keys(surveys).map(id=>swatch(colors[surveyColor(id)],surveys[id])).join('')
+ surveyKey.innerHTML=Object.keys(surveys).map(id=>swatch(colors[surveyColor(id)],escapeHTML(surveys[id]))).join('')
  }else if(m==='mass'){
  key.innerHTML='<span>log₁₀(M★/M☉)</span>'+swatch(colors[0],english?'Other < 10':'他の値 < 10')+swatch(colors[1],english?'Other ≥ 10':'他の値 ≥ 10')+swatch(colors[4],english?'7 or 11.5*':'7・11.5※')+swatch(colors[20],english?'Unverified':'未確認')
  }else if(m==='z')key.textContent=''
@@ -201,18 +213,19 @@ function selectStar(s){
   }else{
   const diff=k=>new Set(obs.map(o=>o[k])).size>1
   const warnings=[]
+  if(s.z<0.01)warnings.push(t('z < 0.01 では固有速度がハッブル残差に大きく影響します。','At z < 0.01, peculiar velocities can strongly affect Hubble residuals.'))
   if(diff('id'))warnings.push(t('別名を含む同一天体候補です。照合は暫定です。','Possible aliases grouped by position, redshift and peak date. Identification is provisional.'))
   if(obs.length>1)warnings.push(t('同じ爆発の観測として集計。独立な標本として数えず、平均もしていません。','Grouped as one event. These fits are not independent and have not been averaged.'))
   if(s.mixed)warnings.push(mode.value==='survey'?t('複数サーベイで観測。','Multiple surveys.'):t('観測によって色の分類が変わります。','Measurements fall in different color bins.'))
   if(diff('mass'))warnings.push(t('母銀河の恒星質量が観測行で異なります。','Host mass differs between rows.'))
   if(obs.some(o=>massIndex(o.mass)===4))warnings.push(t('7・11.5 には推定処理による集中があります。','Fits can pile up at 7 and 11.5.'))
   if(obs.some(o=>massIndex(o.mass)===20))warnings.push(t('−9・2 は物理的な質量として未確認です。','−9 and 2 are unverified as physical masses.'))
-  detail.innerHTML='<b>'+obs[0].id+'</b>'+next+
-   '<div>RA '+s.ra+'° · Dec '+s.dec+'°<br>zHD '+s.z+' · a '+s.a.toFixed(6)+'</div>'+
+  detail.innerHTML='<b>'+escapeHTML(obs[0].id)+'</b>'+next+
+   '<div>RA '+escapeHTML(s.ra)+'° · Dec '+escapeHTML(s.dec)+'°<br>zHD '+escapeHTML(s.z)+' · a '+s.a.toFixed(6)+'</div>'+
    warnings.map(w=>'<div class="warn">'+w+'</div>').join('')+
    '<strong>'+obs.length+t(' 件の観測',' light curve(s)')+'</strong>'+
-   obs.map(o=>'<section><strong>'+(surveys[o.survey]??('ID '+o.survey))+' · '+o.id+'</strong><br>PKMJD '+o.day+' · '+t('データ行 ','Data row ')+o.row+
-   '<br>c '+o.color+' · x₁ '+o.stretch+'<br>'+massDetail(o.mass)+'<br>Δμ '+o.res.toFixed(4)+' mag</section>').join('')+
+   obs.map(o=>'<section><strong>'+escapeHTML((surveys[o.survey]??('ID '+o.survey)))+' · '+escapeHTML(o.id)+'</strong><br>PKMJD '+escapeHTML(o.day)+' · '+t('データ行 ','Data row ')+escapeHTML(o.row)+
+   '<br>c '+escapeHTML(o.color)+' · x₁ '+escapeHTML(o.stretch)+'<br>'+massDetail(o.mass)+'<br>Δμ '+o.res.toFixed(4)+' mag</section>').join('')+
    '<div class="warn">'+t('Δμ は仮定した平坦 ΛCDM との差。誤差・共分散は表示に含みません。','Δμ uses a reference flat ΛCDM model. Uncertainties and covariance are not shown.')+'</div>'
   }
   const cycle=document.querySelector('#cycle')
@@ -259,7 +272,7 @@ cv.onpointerup=e=>{pts.delete(e.pointerId);if(!tap)return
  const distance=s=>Math.hypot(X+s.x*R*zoom-e.x,Y+s.y*R*zoom-e.y)
  nearby=visible.filter(s=>distance(s)<18).sort((a,b)=>(b.jw&&distance(b)<7?1:0)-(a.jw&&distance(a)<7?1:0)||distance(a)-distance(b))
  selectStar(nearby[0])}
-onresize=resize;resize()
+window.addEventListener('resize',resize);resize()
 const loader=document.querySelector('#loader'),recovery=document.querySelector('#recovery')
 document.querySelector('#raw').href=Pantheon.url
 let failure='',prev=0
@@ -271,6 +284,8 @@ function loadText(){
  tr('Pantheon+ 原表を取得・照合中…','Loading and verifying Pantheon+…')
 }
 async function loadData(file){
+ if(retry.disabled)return
+ retry.disabled=true
  failure='';loader.hidden=false;recovery.hidden=true;loadText()
  try{
   const data=await Pantheon.load(file)
@@ -278,8 +293,9 @@ async function loadData(file){
   if(layer!==2)filter(group)
   loader.hidden=true
  }catch(err){failure=err.message||'offline';recovery.hidden=false;loadText()}
+ finally{retry.disabled=false}
 }
-document.querySelector('#retry').onclick=()=>loadData()
+retry.onclick=()=>loadData()
 document.querySelector('#localTable').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)loadData(file)}
 function frame(t){if(t-prev>30){if(auto&&!list.open&&!info.open&&!surveyList.open){yaw+=Math.min(70,t-prev)*.000065;draw()}prev=t}requestAnimationFrame(frame)}
 const languageButton=document.querySelector('#language')
