@@ -1,7 +1,20 @@
+const reset=document.querySelector('#reset')
+const play=document.querySelector('#play')
+const count=document.querySelector('#count')
+const detail=document.querySelector('#detail')
+const info=document.querySelector('#info')
+const surveyList=document.querySelector('#surveyList')
+const surveyKey=document.querySelector('#surveyKey')
+const retry=document.querySelector('#retry')
+function escapeHTML(value){
+ const entities={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
+ return String(value).replace(/[&<>"']/g,ch=>entities[ch])
+}
 let english=false
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),card=document.querySelector('article'),buttons=[...document.querySelectorAll('nav button')],pi=Math.PI,rad=pi/180
-let W,H,R,X,Y,dpr,bg,stars=[],visible=[],yaw=.8,tilt=.26,zoom=1,auto=true,chosen,group=0
-const colors=['#86dcff','#ffd685','#ff807c','#80ffad','#cf90ff','#ff93dd','#28d4b1','#ffa04b','#708cff','#bdf74b','#ed5353','#f1ef99','#bd77db','#88ada1','#ffd1e3','#dbab77','#ffffff','#9a84fc','#00bfff','#f8b4a0','#92969d']
+const initialSpin= !matchMedia("(prefers-reduced-motion: reduce)").matches
+let W,H,R,X,Y,dpr,bg,stars=[],visible=[],yaw=.8,tilt=.26,zoom=1,auto=initialSpin,chosen,group=0
+const colors=['#86dcff','#ffd685','#ff807c','#80ffad','#cf90ff','#ff93dd','#28d4b1','#ffa04b','#708cff','#bdf74b','#ed5353','#f1ef99','#bd77db','#88ada1','#ffd1e3','#dbab77','#ffffff','#9a84fc','#00bfff','#f8b4a0','#92969d','#ff52bc']
 function ellipse(x,y,r,h,col){c.beginPath();c.ellipse(x,y,r,h,0,0,2*pi);c.fillStyle=col;c.fill()}
 function gradient(x,y,r,stops){let g=c.createRadialGradient(x,y,0,x,y,r);stops.forEach(([a,b])=>g.addColorStop(a,b));return g}
 const jwButton=document.querySelector('#jw')
@@ -43,7 +56,7 @@ document.querySelector('#browse').onclick=()=>{
  list.showModal();list.scrollTop=0
 }
 function jwDetails(s,t,next){
- const link=(paper,label)=>'<a target="_blank" href="https://arxiv.org/abs/'+paper+'">'+label+' ↗</a>'
+ const link=(paper,label)=>'<a target="_blank" href="https://arxiv.org/abs/'+escapeHTML(paper)+'">'+label+' ↗</a>'
  let notes='',refs=link(s.paper,t('論文','Paper'))
  let method=s.photo?t('母銀河の測光赤方偏移','Host photometric redshift'):t('母銀河の分光赤方偏移','Host spectroscopic redshift')
  switch(s.field){
@@ -60,12 +73,12 @@ function jwDetails(s,t,next){
   notes=t('II型候補。測光分類と分光赤方偏移の確度を区別してください。','Type II candidate. Photometric classification is distinct from the spectroscopic redshift.');break
  default:
   refs+=' · '+link('2406.05060',t('座標','Positions'))
-  if(s.kind)notes=s.kind==='II'?t('II型が有力。超新星の分光信号は弱く、IIP 型は測光に基づく推定です。','Likely Type II. Weak SN spectral signal. The IIP subtype is inferred photometrically.'):t('分光分類 ','Spectroscopic classification ')+s.kind
-  else notes=t('超新星候補。型は分光未確認。光度曲線によるモデル上の分類確率で、0 や 1 も確定を意味しません。','SN candidate without spectroscopic typing. Model probabilities from photometry, even 0 or 1, are not confirmations.')+'<br>STARDUST2 P(Ia) = '+s.p
+  if(s.kind)notes=s.kind==='II'?t('II型が有力。超新星の分光信号は弱く、IIP 型は測光に基づく推定です。','Likely Type II. Weak SN spectral signal. The IIP subtype is inferred photometrically.'):t('分光分類 ','Spectroscopic classification ')+escapeHTML(s.kind)
+  else notes=t('超新星候補。型は分光未確認。光度曲線によるモデル上の分類確率で、0 や 1 も確定を意味しません。','SN candidate without spectroscopic typing. Model probabilities from photometry, even 0 or 1, are not confirmations.')+'<br>STARDUST2 P(Ia) = '+escapeHTML(s.p)
   if(s.id==='SN 2023adsy')refs+=' · '+link('2406.05089','Ia')
   if(s.id==='SN 2023adsv')refs+=' · '+link('2501.05513','IIP')
  }
- return '<b>'+s.id+'</b>'+next+'<div>JWST · '+s.field+'<br>RA '+s.ra.toFixed(6)+'° · Dec '+s.dec.toFixed(6)+'°<br>'+method+'<br>z '+(s.photo?'≈ ':'= ')+s.z+(s.err?' ± '+s.err:'')+' · a ≈ '+s.a.toFixed(4)+'</div><div class="warn">'+notes+'<br>'+t('選定例。Pantheon+ 集計外。','Selected example outside Pantheon+ counts.')+'</div>'+refs
+ return '<b>'+escapeHTML(s.id)+'</b>'+next+'<div>JWST · '+escapeHTML(s.field)+'<br>RA '+s.ra.toFixed(6)+'° · Dec '+s.dec.toFixed(6)+'°<br>'+method+'<br>z '+(s.photo?'≈ ':'= ')+escapeHTML(s.z)+(s.err?' ± '+escapeHTML(s.err):'')+' · a ≈ '+s.a.toFixed(4)+'</div><div class="warn">'+notes+'<br>'+t('選定例。Pantheon+ 集計外。','Selected example outside Pantheon+ counts.')+'</div>'+refs
 }
 function resize(){
  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio,2);cv.width=W*dpr;cv.height=H*dpr
@@ -74,25 +87,55 @@ function resize(){
  const controls=compact?74:mobile?166:132
  R=Math.max(1,Math.min(W*.46,(Y-controls)/1.21,Y-(compact?64:mobile?181:36)))
  if(document.body.classList.contains("immersive"))R=Math.min(W*.48,H*.405)
- c.scale(dpr,dpr);c.fillStyle=gradient(X,Y,R*1.74,[[0,'#234366'],[.58,'#10223d'],[1,'#030811']]);c.fillRect(0,0,W,H)
- for(let j=0;j<W*H/1400;j++)ellipse(Math.random()*W,Math.random()*H,.65,.65,'#c5e2ff55')
- bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;bg.getContext('2d').drawImage(cv,0,0)
+ c.scale(dpr,dpr)
+ bg=document.createElement('canvas')
+ rim=document.createElement('canvas')
+ bg.width=rim.width=cv.width;bg.height=rim.height=cv.height
+ cachedRadius=null
  draw()
 }
-function draw(){
- c.drawImage(bg,0,0,W,H);c.save();c.translate(X,Y);let r=R*zoom;c.scale(r,r)
+let rim,cachedRadius
+function cacheGlobe(r){
+ // Reproduce the same star field for a given viewport.
+ let seed=0xC05D0
+ function random(){
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0
+  return seed/4294967296
+ }
+ c.fillStyle=gradient(X,Y,R*1.74,[[0,'#234366'],[.58,'#10223d'],[1,'#030811']]);c.fillRect(0,0,W,H)
+ for(let j=0;j<W*H/1400;j++)ellipse(random()*W,random()*H,.65,.65,'#c5e2ff55')
+ c.save();c.translate(X,Y);c.scale(r,r)
  c.save();c.translate(0,1.14);c.scale(1,.14);ellipse(0,0,.84,.84,gradient(0,0,.84,[[0,'#000'],[1,'#0000']]));c.restore()
  for(let [y,w,gold] of [[1.113,.51,0],[1.097,.51,1],[1.085,.51,0],[1.06,.495,0],[1.033,.475,0],[1.006,.465,0],[.99,.47,1],[.98,.475,0],[.965,.475,1],[.957,.471,0]]){
  let g=c.createLinearGradient(-w,0,w,0);(gold?['#513325','#ffebbb','#99704b','#f6cd90','#50321b','#b48a56','#37271c']:['#050711','#536175','#243041','#101728','#080b13','#243349','#040811']).forEach((v,i)=>g.addColorStop(i/6,v));ellipse(0,y,w,.087,g)}
  ellipse(0,.953,.44,.071,'#070e1a')
  ellipse(0,0,1,1,gradient(-.16,-.18,1.26,[[0,'#173354'],[.55,'#08172e'],[1,'#102b4b']]))
  ellipse(0,0,1,1,gradient(0,0,1,[[0,'#629eff00'],[.8,'#629eff06'],[.957,'#79bdff27'],[.986,'#c0eeff75'],[.995,'#4885b591'],[1,'#e0f8ff']]))
+ c.restore()
+ bg.getContext('2d').drawImage(cv,0,0)
+ // Reflections overlay the points. Latitude circles stay in the dynamic pass.
+ const edge=rim.getContext('2d')
+ edge.clearRect(0,0,rim.width,rim.height)
+ edge.save();edge.scale(dpr,dpr);edge.translate(X,Y);edge.scale(r,r)
+ for(let [start,end,width,alpha] of [[3.59,4.58,.026,.14],[3.76,4.37,.008,.38],[.18,1.18,.009,.3],[1.93,2.75,.015,.13]]){
+ edge.beginPath();edge.arc(0,0,.955,start,end);edge.strokeStyle='rgba(219,246,255,'+alpha+')';edge.lineWidth=width;edge.lineCap='round';edge.stroke()}
+ edge.restore()
+ cachedRadius=r
+}
+function draw(){
+ const r=R*zoom
+ if(cachedRadius!==r)cacheGlobe(r)
+ c.save();c.resetTransform();c.drawImage(bg,0,0);c.restore()
+ c.save();c.translate(X,Y);c.scale(r,r)
  c.lineWidth=.75/r
  for(let j=-2;j<=2;j++){let t=j*pi/6;c.beginPath();c.ellipse(0,-Math.sin(t)*Math.cos(tilt),Math.cos(t),Math.abs(Math.cos(t)*Math.sin(tilt)),0,0,2*pi);c.strokeStyle='#a9ddff20';c.stroke()}
  c.globalCompositeOperation='source-over'
  for(let s of visible){
  let u=s.ra*rad+yaw,v=s.dec*rad,h=s.a*Math.cos(v),b=s.a*Math.sin(v),z=h*Math.cos(u)
  s.x=h*Math.sin(u);s.y=z*Math.sin(tilt)-b*Math.cos(tilt);s.depth=z*Math.cos(tilt)+b*Math.sin(tilt)
+ }
+ // Preserve the catalog order for hit testing and list navigation.
+ for(const s of [...visible].sort((a,b)=>a.depth-b.depth)){
  if(s.jw){
   c.save();c.translate(s.x,s.y);c.rotate(pi/4);c.globalAlpha=1;c.strokeStyle='#72ffcf';c.fillStyle='#09322e';c.lineWidth=1.7/r
   if(s.photo){c.rotate(-pi/4);c.strokeStyle='#ffbc6d';c.fillStyle='#502a16';c.beginPath();c.moveTo(0,-5/r);c.lineTo(-5/r,4/r);c.lineTo(5/r,4/r);c.closePath();c.fill();c.stroke()}
@@ -103,13 +146,14 @@ function draw(){
  if(s.mixed){c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=1/r;c.beginPath();c.arc(s.x,s.y,4/r,0,2*pi);c.stroke()}
  }
  c.globalAlpha=1;c.globalCompositeOperation='source-over'
- for(let [start,end,width,alpha] of [[3.59,4.58,.026,.14],[3.76,4.37,.008,.38],[.18,1.18,.009,.3],[1.93,2.75,.015,.13]]){
- c.beginPath();c.arc(0,0,.955,start,end);c.strokeStyle='rgba(219,246,255,'+alpha+')';c.lineWidth=width;c.lineCap='round';c.stroke()}
+ c.save();c.resetTransform();c.drawImage(rim,0,0);c.restore()
  if(chosen){c.beginPath();c.arc(chosen.x,chosen.y,11/r,0,2*pi);c.lineWidth=1.5/r;c.strokeStyle='white';c.stroke()}
  c.restore()
 }
 const sprites=colors.map(color=>{let el=document.createElement('canvas');el.width=el.height=64;let ctx=el.getContext('2d');ctx.fillStyle=gradient(32,32,32,[[0,'white'],[.12,color],[.18,color+'bb'],[.32,color+'42'],[1,color+'00']]);ctx.fillRect(0,0,64,64);return el})
-const surveys={1:'SDSS',4:'SNLS',5:'CSP',10:'DES',15:'PS1MD',18:'CNIa0.02',50:'LOWZ/JRK07',51:'LOSS1',56:'SOUSA',57:'LOSS2',61:'CFA1',62:'CFA2',63:'CFA3S',64:'CFA3K',65:'CFA4p2',66:'CFA4p3',100:'HST',101:'SNAP',106:'CANDELS',150:'FOUND'}
+const surveys=Pantheon.surveys
+const surveyColors=new Map(Object.keys(surveys).map((id,i)=>[id,id==='100'?21:i]))
+function surveyColor(id){return surveyColors.get(String(id))??20}
 const mode=document.querySelector('#mode'),key=document.querySelector('#key')
 const ranges={color:['c',.1],stretch:['x₁',1],mass:['log M★',10],res:['Δμ (mag)',.15]}
 function massIndex(v){
@@ -119,8 +163,8 @@ function massIndex(v){
 }
 function massDetail(v){
  const i=massIndex(v)
- if(i===20)return (english?'Mass unverified':'質量未確認')+'<br>HOST_LOGMASS = '+v
- const label='log₁₀(M★/M☉) = '+v
+ if(i===20)return (english?'Mass unverified':'質量未確認')+'<br>HOST_LOGMASS = '+escapeHTML(v)
+ const label='log₁₀(M★/M☉) = '+escapeHTML(v)
  if(i===4)return label+'<br>'+(english?'Possible fit artifact':'推定上の偏りに注意')
  const [n,e]=(10**v).toExponential(2).split('e+')
  return label+'<br>≈ '+n+' × 10<sup>'+e+'</sup> M☉'
@@ -131,7 +175,7 @@ function repaint(){
  const swatch=(color,t)=>'<span><i style="--c:'+color+'"></i>'+t+'</span>'
  if(m==='survey'){
  key.innerHTML='<button onclick="surveyList.showModal()">'+(english?'Survey legend':'サーベイ別の凡例')+' ↗</button>'
- surveyKey.innerHTML=Object.keys(surveys).map((id,i)=>swatch(colors[i],surveys[id])).join('')
+ surveyKey.innerHTML=Object.keys(surveys).map(id=>swatch(colors[surveyColor(id)],escapeHTML(surveys[id]))).join('')
  }else if(m==='mass'){
  key.innerHTML='<span>log₁₀(M★/M☉)</span>'+swatch(colors[0],english?'Other < 10':'他の値 < 10')+swatch(colors[1],english?'Other ≥ 10':'他の値 ≥ 10')+swatch(colors[4],english?'7 or 11.5*':'7・11.5※')+swatch(colors[20],english?'Unverified':'未確認')
  }else if(m==='z')key.textContent=''
@@ -143,7 +187,7 @@ function repaint(){
  for(const s of stars){
   const bins=new Set(s.obs.map(o=>{
    if(m==='z')return s.k
-   if(m==='survey')return Object.keys(surveys).indexOf(String(o.survey))
+   if(m==='survey')return surveyColor(o.survey)
    if(m==='mass')return massIndex(o.mass)
    const v=ranges[m][1]
    return o[m]<-v?0:o[m]>v?2:1
@@ -169,18 +213,19 @@ function selectStar(s){
   }else{
   const diff=k=>new Set(obs.map(o=>o[k])).size>1
   const warnings=[]
+  if(s.z<0.01)warnings.push(t('z < 0.01 では固有速度がハッブル残差に大きく影響します。','At z < 0.01, peculiar velocities can strongly affect Hubble residuals.'))
   if(diff('id'))warnings.push(t('別名を含む同一天体候補です。照合は暫定です。','Possible aliases grouped by position, redshift and peak date. Identification is provisional.'))
   if(obs.length>1)warnings.push(t('同じ爆発の観測として集計。独立な標本として数えず、平均もしていません。','Grouped as one event. These fits are not independent and have not been averaged.'))
   if(s.mixed)warnings.push(mode.value==='survey'?t('複数サーベイで観測。','Multiple surveys.'):t('観測によって色の分類が変わります。','Measurements fall in different color bins.'))
   if(diff('mass'))warnings.push(t('母銀河の恒星質量が観測行で異なります。','Host mass differs between rows.'))
   if(obs.some(o=>massIndex(o.mass)===4))warnings.push(t('7・11.5 には推定処理による集中があります。','Fits can pile up at 7 and 11.5.'))
   if(obs.some(o=>massIndex(o.mass)===20))warnings.push(t('−9・2 は物理的な質量として未確認です。','−9 and 2 are unverified as physical masses.'))
-  detail.innerHTML='<b>'+obs[0].id+'</b>'+next+
-   '<div>RA '+s.ra+'° · Dec '+s.dec+'°<br>zHD '+s.z+' · a '+s.a.toFixed(6)+'</div>'+
+  detail.innerHTML='<b>'+escapeHTML(obs[0].id)+'</b>'+next+
+   '<div>RA '+escapeHTML(s.ra)+'° · Dec '+escapeHTML(s.dec)+'°<br>zHD '+escapeHTML(s.z)+' · a '+s.a.toFixed(6)+'</div>'+
    warnings.map(w=>'<div class="warn">'+w+'</div>').join('')+
    '<strong>'+obs.length+t(' 件の観測',' light curve(s)')+'</strong>'+
-   obs.map(o=>'<section><strong>'+surveys[o.survey]+' · '+o.id+'</strong><br>PKMJD '+o.day+' · '+t('データ行 ','Data row ')+o.row+
-   '<br>c '+o.color+' · x₁ '+o.stretch+'<br>'+massDetail(o.mass)+'<br>Δμ '+o.res.toFixed(4)+' mag</section>').join('')+
+   obs.map(o=>'<section><strong>'+escapeHTML((surveys[o.survey]??('ID '+o.survey)))+' · '+escapeHTML(o.id)+'</strong><br>PKMJD '+escapeHTML(o.day)+' · '+t('データ行 ','Data row ')+escapeHTML(o.row)+
+   '<br>c '+escapeHTML(o.color)+' · x₁ '+escapeHTML(o.stretch)+'<br>'+massDetail(o.mass)+'<br>Δμ '+o.res.toFixed(4)+' mag</section>').join('')+
    '<div class="warn">'+t('Δμ は仮定した平坦 ΛCDM との差。誤差・共分散は表示に含みません。','Δμ uses a reference flat ΛCDM model. Uncertainties and covariance are not shown.')+'</div>'
   }
   const cycle=document.querySelector('#cycle')
@@ -210,7 +255,7 @@ function filter(i){
 buttons.forEach((b,i)=>b.onclick=()=>filter(i))
 function spin(v){auto=v;play.textContent=v?'II':'▶';play.setAttribute('aria-label',english?(v?'Pause rotation':'Start rotation'):(v?'回転を停止':'自動回転'))}
 play.onclick=()=>spin(!auto)
-reset.onclick=()=>{zoom=1;yaw=.8;tilt=.26;spin(true);layer=0;filter(0);mode.value="z";repaint()}
+reset.onclick=()=>{zoom=1;yaw=.8;tilt=.26;spin(initialSpin);layer=0;filter(0);mode.value="z";repaint()}
 let pts=new Map(),tap=false,start
 function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)||1}
 function scale(f){zoom=Math.max(.65,Math.min(5,zoom*f));draw()}
@@ -220,14 +265,14 @@ cv.onpointermove=e=>{
  let a=pts.get(e.pointerId);if(!a)return
  if(Math.hypot(e.x-start.x,e.y-start.y)>5)tap=false
  if(pts.size===2){let old=dist();pts.set(e.pointerId,e);scale(dist()/old)}
- else{yaw+=(e.x-a.x)/(R*zoom);tilt+=(e.y-a.y)/(R*zoom);pts.set(e.pointerId,e);draw()}
+ else{yaw+=(e.x-a.x)/(R*zoom);tilt=Math.max(-pi/2,Math.min(pi/2,tilt+(e.y-a.y)/(R*zoom)));pts.set(e.pointerId,e);draw()}
 }
 cv.onpointercancel=e=>{pts.delete(e.pointerId);tap=false}
 cv.onpointerup=e=>{pts.delete(e.pointerId);if(!tap)return
  const distance=s=>Math.hypot(X+s.x*R*zoom-e.x,Y+s.y*R*zoom-e.y)
  nearby=visible.filter(s=>distance(s)<18).sort((a,b)=>(b.jw&&distance(b)<7?1:0)-(a.jw&&distance(a)<7?1:0)||distance(a)-distance(b))
  selectStar(nearby[0])}
-onresize=resize;resize()
+window.addEventListener('resize',resize);resize()
 const loader=document.querySelector('#loader'),recovery=document.querySelector('#recovery')
 document.querySelector('#raw').href=Pantheon.url
 let failure='',prev=0
@@ -239,6 +284,8 @@ function loadText(){
  tr('Pantheon+ 原表を取得・照合中…','Loading and verifying Pantheon+…')
 }
 async function loadData(file){
+ if(retry.disabled)return
+ retry.disabled=true
  failure='';loader.hidden=false;recovery.hidden=true;loadText()
  try{
   const data=await Pantheon.load(file)
@@ -246,8 +293,9 @@ async function loadData(file){
   if(layer!==2)filter(group)
   loader.hidden=true
  }catch(err){failure=err.message||'offline';recovery.hidden=false;loadText()}
+ finally{retry.disabled=false}
 }
-document.querySelector('#retry').onclick=()=>loadData()
+retry.onclick=()=>loadData()
 document.querySelector('#localTable').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)loadData(file)}
 function frame(t){if(t-prev>30){if(auto&&!list.open&&!info.open&&!surveyList.open){yaw+=Math.min(70,t-prev)*.000065;draw()}prev=t}requestAnimationFrame(frame)}
 const languageButton=document.querySelector('#language')
@@ -261,7 +309,7 @@ function setLanguage(en){
  for(const [el,ja] of labels)el.textContent=en?el.dataset.en:ja
  reset.setAttribute('aria-label',en?'Reset view':'初期表示')
  document.querySelector('aside button:last-child').setAttribute('aria-label',en?'About the data':'データについて')
- document.querySelectorAll('dialog button,article button').forEach(el=>el.setAttribute('aria-label',en?'Close':'閉じる'))
+ document.querySelectorAll('dialog > button:first-child, article > button:first-child').forEach(el=>el.setAttribute('aria-label',en?'Close':'閉じる'))
  spin(auto)
  repaint()
 }
