@@ -1,6 +1,7 @@
 let english=false
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),card=document.querySelector('article'),buttons=[...document.querySelectorAll('nav button')],pi=Math.PI,rad=pi/180
-let W,H,R,X,Y,dpr,bg,stars=[],visible=[],yaw=.8,tilt=.26,zoom=1,auto=true,chosen,group=0
+const initialSpin= !matchMedia("(prefers-reduced-motion: reduce)").matches
+let W,H,R,X,Y,dpr,bg,stars=[],visible=[],yaw=.8,tilt=.26,zoom=1,auto=initialSpin,chosen,group=0
 const colors=['#86dcff','#ffd685','#ff807c','#80ffad','#cf90ff','#ff93dd','#28d4b1','#ffa04b','#708cff','#bdf74b','#ed5353','#f1ef99','#bd77db','#88ada1','#ffd1e3','#dbab77','#ffffff','#9a84fc','#00bfff','#f8b4a0','#92969d','#ff52bc']
 function ellipse(x,y,r,h,col){c.beginPath();c.ellipse(x,y,r,h,0,0,2*pi);c.fillStyle=col;c.fill()}
 function gradient(x,y,r,stops){let g=c.createRadialGradient(x,y,0,x,y,r);stops.forEach(([a,b])=>g.addColorStop(a,b));return g}
@@ -74,19 +75,46 @@ function resize(){
  const controls=compact?74:mobile?166:132
  R=Math.max(1,Math.min(W*.46,(Y-controls)/1.21,Y-(compact?64:mobile?181:36)))
  if(document.body.classList.contains("immersive"))R=Math.min(W*.48,H*.405)
- c.scale(dpr,dpr);c.fillStyle=gradient(X,Y,R*1.74,[[0,'#234366'],[.58,'#10223d'],[1,'#030811']]);c.fillRect(0,0,W,H)
- for(let j=0;j<W*H/1400;j++)ellipse(Math.random()*W,Math.random()*H,.65,.65,'#c5e2ff55')
- bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;bg.getContext('2d').drawImage(cv,0,0)
+ c.scale(dpr,dpr)
+ bg=document.createElement('canvas')
+ rim=document.createElement('canvas')
+ bg.width=rim.width=cv.width;bg.height=rim.height=cv.height
+ cachedRadius=null
  draw()
 }
-function draw(){
- c.drawImage(bg,0,0,W,H);c.save();c.translate(X,Y);let r=R*zoom;c.scale(r,r)
+let rim,cachedRadius
+function cacheGlobe(r){
+ // Reproduce the same star field for a given viewport.
+ let seed=0xC05D0
+ function random(){
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0
+  return seed/4294967296
+ }
+ c.fillStyle=gradient(X,Y,R*1.74,[[0,'#234366'],[.58,'#10223d'],[1,'#030811']]);c.fillRect(0,0,W,H)
+ for(let j=0;j<W*H/1400;j++)ellipse(random()*W,random()*H,.65,.65,'#c5e2ff55')
+ c.save();c.translate(X,Y);c.scale(r,r)
  c.save();c.translate(0,1.14);c.scale(1,.14);ellipse(0,0,.84,.84,gradient(0,0,.84,[[0,'#000'],[1,'#0000']]));c.restore()
  for(let [y,w,gold] of [[1.113,.51,0],[1.097,.51,1],[1.085,.51,0],[1.06,.495,0],[1.033,.475,0],[1.006,.465,0],[.99,.47,1],[.98,.475,0],[.965,.475,1],[.957,.471,0]]){
  let g=c.createLinearGradient(-w,0,w,0);(gold?['#513325','#ffebbb','#99704b','#f6cd90','#50321b','#b48a56','#37271c']:['#050711','#536175','#243041','#101728','#080b13','#243349','#040811']).forEach((v,i)=>g.addColorStop(i/6,v));ellipse(0,y,w,.087,g)}
  ellipse(0,.953,.44,.071,'#070e1a')
  ellipse(0,0,1,1,gradient(-.16,-.18,1.26,[[0,'#173354'],[.55,'#08172e'],[1,'#102b4b']]))
  ellipse(0,0,1,1,gradient(0,0,1,[[0,'#629eff00'],[.8,'#629eff06'],[.957,'#79bdff27'],[.986,'#c0eeff75'],[.995,'#4885b591'],[1,'#e0f8ff']]))
+ c.restore()
+ bg.getContext('2d').drawImage(cv,0,0)
+ // Reflections overlay the points. Latitude circles stay in the dynamic pass.
+ const edge=rim.getContext('2d')
+ edge.clearRect(0,0,rim.width,rim.height)
+ edge.save();edge.scale(dpr,dpr);edge.translate(X,Y);edge.scale(r,r)
+ for(let [start,end,width,alpha] of [[3.59,4.58,.026,.14],[3.76,4.37,.008,.38],[.18,1.18,.009,.3],[1.93,2.75,.015,.13]]){
+ edge.beginPath();edge.arc(0,0,.955,start,end);edge.strokeStyle='rgba(219,246,255,'+alpha+')';edge.lineWidth=width;edge.lineCap='round';edge.stroke()}
+ edge.restore()
+ cachedRadius=r
+}
+function draw(){
+ const r=R*zoom
+ if(cachedRadius!==r)cacheGlobe(r)
+ c.save();c.resetTransform();c.drawImage(bg,0,0);c.restore()
+ c.save();c.translate(X,Y);c.scale(r,r)
  c.lineWidth=.75/r
  for(let j=-2;j<=2;j++){let t=j*pi/6;c.beginPath();c.ellipse(0,-Math.sin(t)*Math.cos(tilt),Math.cos(t),Math.abs(Math.cos(t)*Math.sin(tilt)),0,0,2*pi);c.strokeStyle='#a9ddff20';c.stroke()}
  c.globalCompositeOperation='source-over'
@@ -106,8 +134,7 @@ function draw(){
  if(s.mixed){c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=1/r;c.beginPath();c.arc(s.x,s.y,4/r,0,2*pi);c.stroke()}
  }
  c.globalAlpha=1;c.globalCompositeOperation='source-over'
- for(let [start,end,width,alpha] of [[3.59,4.58,.026,.14],[3.76,4.37,.008,.38],[.18,1.18,.009,.3],[1.93,2.75,.015,.13]]){
- c.beginPath();c.arc(0,0,.955,start,end);c.strokeStyle='rgba(219,246,255,'+alpha+')';c.lineWidth=width;c.lineCap='round';c.stroke()}
+ c.save();c.resetTransform();c.drawImage(rim,0,0);c.restore()
  if(chosen){c.beginPath();c.arc(chosen.x,chosen.y,11/r,0,2*pi);c.lineWidth=1.5/r;c.strokeStyle='white';c.stroke()}
  c.restore()
 }
@@ -215,7 +242,7 @@ function filter(i){
 buttons.forEach((b,i)=>b.onclick=()=>filter(i))
 function spin(v){auto=v;play.textContent=v?'II':'▶';play.setAttribute('aria-label',english?(v?'Pause rotation':'Start rotation'):(v?'回転を停止':'自動回転'))}
 play.onclick=()=>spin(!auto)
-reset.onclick=()=>{zoom=1;yaw=.8;tilt=.26;spin(true);layer=0;filter(0);mode.value="z";repaint()}
+reset.onclick=()=>{zoom=1;yaw=.8;tilt=.26;spin(initialSpin);layer=0;filter(0);mode.value="z";repaint()}
 let pts=new Map(),tap=false,start
 function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)||1}
 function scale(f){zoom=Math.max(.65,Math.min(5,zoom*f));draw()}

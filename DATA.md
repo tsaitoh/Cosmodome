@@ -17,3 +17,5 @@ docs/jwst.js contains 39 selected literature entries with candidates, including 
 ## Updates
 
 When changing the upstream table, verify the source and its terms first. Update the revision and checksum in docs/pantheon.js, both source pages, this notice and the tests together. Check counts and discrepancies against the new release.
+
+When changing data or scripts, bump the same `?v=` value for pantheon.js, jwst.js and app.js together in docs/index.html to keep browser caches consistent.
