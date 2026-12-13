@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite Cosmodome and the original observational papers listed in Sources & Credits."
+type: software
+title: "Cosmodome"
+authors:
+  - family-names: "Saitoh"
+    given-names: "Takayuki R."
+version: "1.0.0-rc.1"
+license: MIT
+abstract: "Bilingual interactive visualization of supernova sky positions and cosmological scale factors using Pantheon+ and selected JWST observations."
+keywords:
+  - supernovae
+  - cosmology
+  - visualization
