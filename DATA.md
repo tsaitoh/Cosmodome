@@ -14,8 +14,4 @@ The table contains 1,701 rows grouped by matching RA, DEC and zHD into 1,533 pro
 
 docs/jwst.js contains 39 selected literature entries with candidates, including 36 JADES entries, SN Eos, BEACON 4770 and SN 2023aeaf. The paper field is the primary arXiv identifier. docs/sources.html lists additional coordinate and classification sources. These selected values are not part of the MIT grant. Review applicable terms before publishing. This is not a complete or statistically uniform sample.
 
-## Updates
-
-When changing the upstream table, verify the source and its terms first. Update the revision and checksum in docs/pantheon.js, both source pages, this notice and the tests together. Check counts and discrepancies against the new release.
-
 When changing data or scripts, bump the same `?v=` value for pantheon.js, jwst.js and app.js together in docs/index.html to keep browser caches consistent.
