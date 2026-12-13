@@ -22,6 +22,10 @@ With Node.js 22 or newer run `node tests/verify.cjs` for a live check or `node t
 
 Use CITATION.cff to cite the software. Cite the original papers for scientific use. Read the bilingual Sources & Credits page in the running application for the 15 references, selection criteria and limitations. The original code is MIT licensed. Observational data are outside that grant. This independent project is unaffiliated with the surveys.
 
+### AI-assisted development
+
+The author used OpenAI Codex (GPT-6.3 Astra) to help implement, debug, test, and document Cosmodome. The author takes responsibility for the final code and scientific content.
+
 ## Releases
 
 Explore [Cosmodome online](https://tsaitoh.github.io/Cosmodome/). For versioned downloads, check [GitHub Releases](https://github.com/tsaitoh/Cosmodome/releases).
