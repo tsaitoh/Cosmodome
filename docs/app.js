@@ -1,7 +1,7 @@
 let english=false
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),card=document.querySelector('article'),buttons=[...document.querySelectorAll('nav button')],pi=Math.PI,rad=pi/180
 let W,H,R,X,Y,dpr,bg,stars=[],visible=[],yaw=.8,tilt=.26,zoom=1,auto=true,chosen,group=0
-const colors=['#86dcff','#ffd685','#ff807c','#80ffad','#cf90ff','#ff93dd','#28d4b1','#ffa04b','#708cff','#bdf74b','#ed5353','#f1ef99','#bd77db','#88ada1','#ffd1e3','#dbab77','#ffffff','#9a84fc','#00bfff','#f8b4a0','#92969d']
+const colors=['#86dcff','#ffd685','#ff807c','#80ffad','#cf90ff','#ff93dd','#28d4b1','#ffa04b','#708cff','#bdf74b','#ed5353','#f1ef99','#bd77db','#88ada1','#ffd1e3','#dbab77','#ffffff','#9a84fc','#00bfff','#f8b4a0','#92969d','#ff52bc']
 function ellipse(x,y,r,h,col){c.beginPath();c.ellipse(x,y,r,h,0,0,2*pi);c.fillStyle=col;c.fill()}
 function gradient(x,y,r,stops){let g=c.createRadialGradient(x,y,0,x,y,r);stops.forEach(([a,b])=>g.addColorStop(a,b));return g}
 const jwButton=document.querySelector('#jw')
@@ -93,6 +93,9 @@ function draw(){
  for(let s of visible){
  let u=s.ra*rad+yaw,v=s.dec*rad,h=s.a*Math.cos(v),b=s.a*Math.sin(v),z=h*Math.cos(u)
  s.x=h*Math.sin(u);s.y=z*Math.sin(tilt)-b*Math.cos(tilt);s.depth=z*Math.cos(tilt)+b*Math.sin(tilt)
+ }
+ // Preserve the catalog order for hit testing and list navigation.
+ for(const s of [...visible].sort((a,b)=>a.depth-b.depth)){
  if(s.jw){
   c.save();c.translate(s.x,s.y);c.rotate(pi/4);c.globalAlpha=1;c.strokeStyle='#72ffcf';c.fillStyle='#09322e';c.lineWidth=1.7/r
   if(s.photo){c.rotate(-pi/4);c.strokeStyle='#ffbc6d';c.fillStyle='#502a16';c.beginPath();c.moveTo(0,-5/r);c.lineTo(-5/r,4/r);c.lineTo(5/r,4/r);c.closePath();c.fill();c.stroke()}
@@ -110,6 +113,8 @@ function draw(){
 }
 const sprites=colors.map(color=>{let el=document.createElement('canvas');el.width=el.height=64;let ctx=el.getContext('2d');ctx.fillStyle=gradient(32,32,32,[[0,'white'],[.12,color],[.18,color+'bb'],[.32,color+'42'],[1,color+'00']]);ctx.fillRect(0,0,64,64);return el})
 const surveys={1:'SDSS',4:'SNLS',5:'CSP',10:'DES',15:'PS1MD',18:'CNIa0.02',50:'LOWZ/JRK07',51:'LOSS1',56:'SOUSA',57:'LOSS2',61:'CFA1',62:'CFA2',63:'CFA3S',64:'CFA3K',65:'CFA4p2',66:'CFA4p3',100:'HST',101:'SNAP',106:'CANDELS',150:'FOUND'}
+const surveyColors=new Map(Object.keys(surveys).map((id,i)=>[id,id==='100'?21:i]))
+function surveyColor(id){return surveyColors.get(String(id))??20}
 const mode=document.querySelector('#mode'),key=document.querySelector('#key')
 const ranges={color:['c',.1],stretch:['x₁',1],mass:['log M★',10],res:['Δμ (mag)',.15]}
 function massIndex(v){
@@ -131,7 +136,7 @@ function repaint(){
  const swatch=(color,t)=>'<span><i style="--c:'+color+'"></i>'+t+'</span>'
  if(m==='survey'){
  key.innerHTML='<button onclick="surveyList.showModal()">'+(english?'Survey legend':'サーベイ別の凡例')+' ↗</button>'
- surveyKey.innerHTML=Object.keys(surveys).map((id,i)=>swatch(colors[i],surveys[id])).join('')
+ surveyKey.innerHTML=Object.keys(surveys).map(id=>swatch(colors[surveyColor(id)],surveys[id])).join('')
  }else if(m==='mass'){
  key.innerHTML='<span>log₁₀(M★/M☉)</span>'+swatch(colors[0],english?'Other < 10':'他の値 < 10')+swatch(colors[1],english?'Other ≥ 10':'他の値 ≥ 10')+swatch(colors[4],english?'7 or 11.5*':'7・11.5※')+swatch(colors[20],english?'Unverified':'未確認')
  }else if(m==='z')key.textContent=''
@@ -143,7 +148,7 @@ function repaint(){
  for(const s of stars){
   const bins=new Set(s.obs.map(o=>{
    if(m==='z')return s.k
-   if(m==='survey')return Object.keys(surveys).indexOf(String(o.survey))
+   if(m==='survey')return surveyColor(o.survey)
    if(m==='mass')return massIndex(o.mass)
    const v=ranges[m][1]
    return o[m]<-v?0:o[m]>v?2:1
@@ -179,7 +184,7 @@ function selectStar(s){
    '<div>RA '+s.ra+'° · Dec '+s.dec+'°<br>zHD '+s.z+' · a '+s.a.toFixed(6)+'</div>'+
    warnings.map(w=>'<div class="warn">'+w+'</div>').join('')+
    '<strong>'+obs.length+t(' 件の観測',' light curve(s)')+'</strong>'+
-   obs.map(o=>'<section><strong>'+surveys[o.survey]+' · '+o.id+'</strong><br>PKMJD '+o.day+' · '+t('データ行 ','Data row ')+o.row+
+   obs.map(o=>'<section><strong>'+(surveys[o.survey]??('ID '+o.survey))+' · '+o.id+'</strong><br>PKMJD '+o.day+' · '+t('データ行 ','Data row ')+o.row+
    '<br>c '+o.color+' · x₁ '+o.stretch+'<br>'+massDetail(o.mass)+'<br>Δμ '+o.res.toFixed(4)+' mag</section>').join('')+
    '<div class="warn">'+t('Δμ は仮定した平坦 ΛCDM との差。誤差・共分散は表示に含みません。','Δμ uses a reference flat ΛCDM model. Uncertainties and covariance are not shown.')+'</div>'
   }
@@ -220,7 +225,7 @@ cv.onpointermove=e=>{
  let a=pts.get(e.pointerId);if(!a)return
  if(Math.hypot(e.x-start.x,e.y-start.y)>5)tap=false
  if(pts.size===2){let old=dist();pts.set(e.pointerId,e);scale(dist()/old)}
- else{yaw+=(e.x-a.x)/(R*zoom);tilt+=(e.y-a.y)/(R*zoom);pts.set(e.pointerId,e);draw()}
+ else{yaw+=(e.x-a.x)/(R*zoom);tilt=Math.max(-pi/2,Math.min(pi/2,tilt+(e.y-a.y)/(R*zoom)));pts.set(e.pointerId,e);draw()}
 }
 cv.onpointercancel=e=>{pts.delete(e.pointerId);tap=false}
 cv.onpointerup=e=>{pts.delete(e.pointerId);if(!tap)return
@@ -261,7 +266,7 @@ function setLanguage(en){
  for(const [el,ja] of labels)el.textContent=en?el.dataset.en:ja
  reset.setAttribute('aria-label',en?'Reset view':'初期表示')
  document.querySelector('aside button:last-child').setAttribute('aria-label',en?'About the data':'データについて')
- document.querySelectorAll('dialog button,article button').forEach(el=>el.setAttribute('aria-label',en?'Close':'閉じる'))
+ document.querySelectorAll('dialog > button:first-child, article > button:first-child').forEach(el=>el.setAttribute('aria-label',en?'Close':'閉じる'))
  spin(auto)
  repaint()
 }
